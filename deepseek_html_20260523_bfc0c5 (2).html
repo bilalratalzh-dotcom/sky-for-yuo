@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>سكاي فوريو | التقرير التحليلي التطويري</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            transition: background-color 0.3s ease, color 0.2s ease;
+            scroll-behavior: smooth;
+            position: relative;
+            min-height: 100vh;
+        }
+        #threeCanvasBackground {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+            background: transparent;
+        }
+        :root {
+            --bg-primary: rgba(248, 250, 252, 0.7);
+            --bg-secondary: rgba(255, 255, 255, 0.85);
+            --bg-card: rgba(255, 255, 255, 0.8);
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --border-color: rgba(226, 232, 240, 0.7);
+            --accent: #2c7da0;
+            --accent-dark: #1e4b6e;
+            --shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+            --header-bg: rgba(255,255,255,0.85);
+            --code-bg: rgba(241, 245, 249, 0.8);
+            --progress-bg: #e2e8f0;
+            --modal-bg: rgba(0, 0, 0, 0.6);
+        }
+        body.dark {
+            --bg-primary: rgba(15, 23, 42, 0.7);
+            --bg-secondary: rgba(30, 41, 59, 0.85);
+            --bg-card: rgba(30, 41, 59, 0.8);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-color: rgba(51, 65, 85, 0.7);
+            --accent: #5fb0d0;
+            --accent-dark: #2c7da0;
+            --shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+            --header-bg: rgba(15,23,42,0.9);
+            --code-bg: rgba(15, 23, 42, 0.8);
+            --progress-bg: #334155;
+            --modal-bg: rgba(0, 0, 0, 0.7);
+        }
+        body { background-color: transparent; color: var(--text-primary); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 0 1.5rem; }
+        .glass-header {
+            background: var(--header-bg);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: all 0.2s;
+        }
+        .btn-accent {
+            background: var(--accent);
+            color: #0f172a;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            display: inline-block;
+            text-decoration: none;
+        }
+        .btn-accent:hover { background: var(--accent-dark); transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(44,125,160,0.3); }
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(8px);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .hero-overlay {
+            position: relative;
+            background-image: url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');
+            background-size: cover;
+            background-position: center;
+            border-radius: 2rem;
+            overflow: hidden;
+        }
+        .hero-overlay::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(2px); z-index: 1; }
+        .hero-content { position: relative; z-index: 2; padding: 3rem 2rem; }
+        .grid-2cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; }
+        .badge { background: var(--accent); color: #0f172a; border-radius: 2rem; padding: 0.2rem 0.8rem; font-weight: 600; font-size: 0.75rem; display: inline-block; }
+        .theme-toggle { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 2rem; padding: 0.5rem 1rem; cursor: pointer; }
+        .explore-menu {
+            display: none;
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border-radius: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--accent);
+            z-index: 200;
+            min-width: 220px;
+            box-shadow: var(--shadow);
+        }
+        .explore-menu a {
+            display: block;
+            padding: 0.75rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            border-bottom: 1px solid var(--border-color);
+            transition: 0.2s;
+        }
+        .explore-menu a:hover { background: var(--accent); color: #0f172a; border-radius: 0.8rem; }
+        h2 { font-size: 1.8rem; margin: 1.5rem 0 1rem; border-right: 5px solid var(--accent); padding-right: 1rem; scroll-margin-top: 90px; }
+        h3 { font-size: 1.3rem; margin: 1rem 0 0.5rem; color: var(--accent); }
+        ul, ol { margin-right: 1.5rem; margin-top: 0.5rem; }
+        li { margin: 0.5rem 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; background: var(--bg-card); border-radius: 1rem; overflow: hidden; }
+        th, td { padding: 0.75rem; text-align: right; border-bottom: 1px solid var(--border-color); }
+        th { background: var(--code-bg); }
+        .footer-note { text-align: center; margin-top: 2rem; padding: 1.5rem; border-top: 1px solid var(--border-color); background: var(--bg-card); backdrop-filter: blur(8px); border-radius: 1.5rem; }
+        .logo-img { height: 55px; width: auto; border-radius: 0.8rem; object-fit: contain; }
+        .hero-logo { height: 80px; width: auto; border-radius: 1rem; margin-bottom: 0.5rem; }
+        @media (max-width: 768px) { .container { padding: 0 1rem; } h2 { font-size: 1.4rem; } .logo-img { height: 45px; } }
+    </style>
+</head>
+<body>
+    <canvas id="threeCanvasBackground"></canvas>
+    <div class="content-wrapper">
+        <div class="glass-header">
+            <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 0.75rem 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <img src="اعلان الفوتوشوب.png" alt="شعار سكاي فوريو" class="logo-img" onerror="this.onerror=null; this.alt='شعار المعهد'; this.style.background='var(--accent)'; this.style.padding='0.5rem'; this.style.borderRadius='1rem';">
+                    <div><h3 style="font-weight: 800;">سكاي فوريو</h3><p style="font-size: 0.7rem; margin:0;">لتدريب وتنمية القدرات</p></div>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <button class="theme-toggle" id="darkModeToggle"><i class="fas fa-moon"></i> <span id="themeText">ليلي</span></button>
+                    <button class="btn-accent" id="exploreBtn">استكشف <i class="fas fa-arrow-left"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="exploreMenu" class="explore-menu">
+            <a href="#opening">المقدمة</a>
+            <a href="#problems">المشاكل الجوهرية</a>
+            <a href="#solutions">الحلول العملية</a>
+            <a href="#curricula">المناهج والكتب</a>
+            <a href="#comparison">مقارنة Interchange</a>
+            <a href="#studentkit">المقترحات المصاحبة</a>
+            <a href="#conclusion">الخلاصة</a>
+        </div>
+
+        <main>
+            <!-- القسم الترحيبي -->
+            <section class="container" style="margin-top: 2rem;" id="opening">
+                <div class="hero-overlay">
+                    <div class="hero-content" style="color: white;">
+                        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+                            <div>
+                                <img src="اعلان الفوتوشوب.png" alt="شعار سكاي فوريو" class="hero-logo" onerror="this.style.display='none'">
+                                <h1 style="font-size: 3rem; font-weight: 800;">سكاي فوريو</h1>
+                                <p class="badge" style="background: var(--accent); margin-top: 0.5rem;">التقرير التحليلي التطويري – قسم اللغة الإنجليزية</p>
+                                <p style="margin-top: 1rem; max-width: 500px;">تحليل شامل للمشاكل والحلول والمقترحات لرفع كفاءة المعهد</p>
+                            </div>
+                            <div style="background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 1rem; backdrop-filter: blur(4px);">
+                                <p><i class="fas fa-user-graduate"></i> إعداد: بلال الزهرات</p>
+                                <p><i class="fas fa-calendar-alt"></i> التقرير الميداني 2026</p>
+                                <p><i class="fas fa-flag-checkered"></i> اجتماع الإدارة – مناقشة التطوير</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- المقدمة الافتتاحية -->
+            <section class="container" style="margin: 2rem auto;">
+                <div class="card">
+                    <span class="badge"><i class="fas fa-microphone-alt"></i> كلمة افتتاحية</span>
+                    <p style="font-size: 1.05rem; line-height: 1.7; margin-top: 0.8rem;">
+                        <strong>بسم الله الرحمن الرحيم</strong><br>
+                        السلام عليكم ورحمة الله وبركاته،<br><br>
+                        أود بداية أن أرحب بكم جميعاً – إدارةً وزملاءً مدرسين وفرق الدعم – في اجتماعنا لمناقشة مشاريع وتطوير 
+                        <strong>معهد سكاي فوريو لتدريب وتنمية القدرات</strong>، قسم اللغة الإنجليزية.<br><br>
+                        بصفتي <strong>مدرساً من ضمن الكادر التعليمي</strong>، سأشارك اليوم وجهة النظر الميدانية من قلب الفصول الدراسية. 
+                        سأتناول ملاحظاتي حول مستوى استجابة الطلاب، التحديات التي تواجههم، والفجوات بين خطط التدريس والأداء الفعلي.<br><br>
+                        كما سأحرص على مناقشة <strong>مؤشرات الأداء الرئيسية (KPIs)</strong> من زاوية تعليمية بحتة، مثل نسب التحسن في مهارات اللغة، ودرجات التفاعل.<br><br>
+                        هدفي هو أن يكون صوت الكادر التدريسي حاضراً وفاعلاً في اتخاذ القرارات التطويرية.
+                    </p>
+                </div>
+            </section>
+
+            <!-- المشاكل الجوهرية -->
+            <section class="container" style="margin: 2rem auto;" id="problems">
+                <h2><i class="fas fa-exclamation-triangle" style="color: var(--accent);"></i> أولاً: المشاكل الجوهرية</h2>
+                <div class="grid-2cols">
+                    <div class="card"><h3><i class="fas fa-building"></i> إدارية وهيكلية</h3><ul><li>غياب تام للإدارة الأكاديمية أو مشرف تربوي.</li><li>موظف الاستقبال هو الجهة الوحيدة (تسليم الكورس فقط).</li><li>لا خطط تدريسية موحدة ← كل مدرس يعمل باجتهاد شخصي.</li><li>لا اجتماعات دورية بين المدرسين، ولا تبادل خبرات.</li><li>لا كشوفات تحضيرية في الأسبوع الأول مما يسبب ارتباكاً.</li><li>تذبذب أعداد الطلاب (فترات مزدحمة وأخرى قليلة).</li></ul></div>
+                    <div class="card"><h3><i class="fas fa-chalkboard-user"></i> تعليمية وتجانس</h3><ul><li><strong>عدم تجانس حاد</strong> داخل الفصل: 30% ضعيف، 30% جيد، 30% متقدم.</li><li>إرهاق بالغ للمدرس بسبب تدريس ثلاث فئات مختلفة.</li><li>الملل لدى المتقدمين، وجهد إضافي بدون تقدير.</li><li>نسبة انسحاب تصل إلى <strong>15%</strong> بعد بدء الدورة.</li><li>العشوائية في مواعيد الاختبارات وطرق التقييم.</li><li>لا نظام لمتابعة الغياب أو حصص تعويضية منظمة.</li></ul></div>
+                    <div class="card"><h3><i class="fas fa-chart-line"></i> تنافسية وبيئية</h3><ul><li>منافسون أقوياء (المعهد الأمريكي) يقدمون بيئة احترافية + خطة زمنية + ملحقات.</li><li>المعهد يفتقر للهوية البصرية (بطاقات، ديكور، خطة تسويقية).</li><li>شعور المدرسين بالإحباط وانخفاض النشاط.</li><li>لا اختبار تحديد مستوى حقيقي قبل التسجيل.</li></ul></div>
+                </div>
+            </section>
+
+            <!-- الحلول العملية المرقمة -->
+            <section class="container" style="margin: 2rem auto;" id="solutions">
+                <h2><i class="fas fa-tools"></i> ثانياً: الحلول العملية (مرقمة)</h2>
+                <div class="card"><h3>الحلول الإدارية والتنظيمية (1-8)</h3><ol><li>تعيين مشرف أكاديمي جزئي من المدرسين المخلصين.</li><li>توحيد الخطة التدريسية (قالب موحد).</li><li>إنشاء قناة واتساب رسمية للمدرسين.</li><li>جلسة تطوير مهني شهرية.</li><li>كشوفات تحضيرية قبل بدء الدورة.</li><li>حد أدنى 8 وحد أقصى 20 طالباً لكل فصل.</li><li>نظام متابعة الغياب (اتصال بعد 3 غيابات).</li><li>حصص تعويضية أسبوعية بأجر.</li></ol></div>
+                <div class="card"><h3>حلول التجانس والاختبارات (9-15)</h3><ol start="9"><li>اختبار تحديد مستوى حقيقي قبل التسجيل.</li><li>تقسيم كل مستوى إلى 3 مستويات فرعية.</li><li>أسلوب المجموعات المتجانسة داخل الفصل.</li><li>بنك أنشطة جاهز لكل مستوى.</li><li>ملحق تقوية للضعفاء وملحق إثراء للمتقدمين.</li><li>توحيد الاختبارات النصفي والنهائي.</li><li>إعادة توزيع الطلاب في الأسبوع الثالث.</li></ol></div>
+                <div class="card"><h3>حلول تحفيزية وتسويقية (16-22)</h3><ol start="16"><li>حقيبة الطالب المتكاملة (كتاب + خطة + ملحق + بطاقة عضوية).</li><li>تحسين بيئة الاستقبال بأقل التكاليف.</li><li>بطاقات هوية للمدرسين والطلاب المتميزين.</li><li>تفعيل صفحات التواصل الاجتماعي ونشر محتوى يومي.</li><li>حافز "إحضار صديق" بخصم 10%.</li><li>جمع شهادات الطلاب الراضين ونشرها.</li><li>تحسين البيئة المادية على مراحل.</li></ol></div>
+                <div class="card"><h3>حلول نفسية وتحفيز المدرسين (23-26)</h3><ol start="23"><li>كلمة شكر أسبوعية و"مدرس الشهر".</li><li>حوافز مالية رمزية للأقل غياباً أو الأعلى تقييماً.</li><li>استبيان شهري "ما المشكلة التي تريد حلها أولاً؟".</li><li>مرونة للمدرسين في تغيير توقيت الحصة التعويضية.</li></ol></div>
+                <div class="card"><h3>حلول الانسحابات والمنهج (27-32)</h3><ol start="27"><li>استقصاء أسباب الانسحاب هاتفياً.</li><li>برنامج استعادة المنسحبين (خصم 25% بعد 3 أشهر).</li><li>تحسين تجربة الأسبوعين الأولين (رسالة ترحيب، اختبار تكيف، دعم مجاني).</li><li>دليل مدرس مصغر لمنهج American English File.</li><li>روابط فيديوهات يوتيوب قصيرة لكل وحدة.</li><li>تطبيق نظام نقاط المكافآت للطلاب.</li></ol></div>
+            </section>
+
+            <!-- المناهج والكتب -->
+            <section class="container" style="margin: 2rem auto;" id="curricula">
+                <h2><i class="fas fa-book-open"></i> ثالثاً: المنهج الحالي والكتب المعتمدة</h2>
+                <div class="card">
+                    <h3>American English File – Oxford University Press</h3>
+                    <ul><li>المستوى التمهيدي (Starter): Student Book, Workbook, Teacher's Guide</li><li>المستوى الأول (Level 1): Student Book, Workbook, Teacher's Guide</li><li>المستوى الثاني (Level 2): Student Book, Workbook, Teacher's Guide</li><li>المستوى الثالث (Level 3): Student Book, Workbook, Teacher's Guide</li><li>المستوى الرابع والخامس (إن وجد): نفس المكونات</li></ul>
+                    <p><strong>ملاحظة:</strong> يدرّس حالياً دون ملحقات أو خطط زمنية أو اختبارات موحدة، مما يضعف فعاليته.</p>
+                </div>
+            </section>
+
+            <!-- مقارنة Interchange -->
+            <section class="container" style="margin: 2rem auto;" id="comparison">
+                <h2><i class="fas fa-code-branch"></i> رابعاً: دراسة مقارنة – Cambridge Interchange</h2>
+                <div class="grid-2cols">
+                    <div class="card"><h3>تعريف Interchange</h3><ul><li>سلسلة عالمية من Cambridge University Press.</li><li>تأليف Jack C. Richards – أكثر من 50 مليون طالب.</li><li>مدخل تواصلي، يغطي A1 إلى B1.</li></ul></div>
+                    <div class="card"><h3>الكتب والمستويات</h3><ul><li>Intro, Level 1, Level 2, Level 3</li><li>Student's Book + Workbook + Teacher's Edition</li><li>Digital Pack (Cambridge One) و Teacher's Digital Pack</li></ul></div>
+                </div>
+                <div class="card">
+                    <h3>جدول المقارنة السريع</h3>
+                    <table>
+                        <thead><tr><th>المعيار</th><th>American English File (الحالي)</th><th>Interchange (Cambridge)</th></tr></thead>
+                        <tbody>
+                            <tr><td>عدد المستويات</td><td>6 (Starter–Advanced)</td><td>4 + Passages</td></tr>
+                            <tr><td>التركيز الرئيسي</td><td>النطق، الطلاقة، الثقافة الأمريكية</td><td>بناء القواعد والمحادثة اليومية بشكل منظم</td></tr>
+                            <tr><td>الأنسب لـ</td><td>مدرسين ذوي خبرة</td><td>معاهد تحتاج هيكلاً صارماً وموارد جاهزة</td></tr>
+                            <tr><td>نقاط القوة</td><td>تركيز ممتاز على النطق</td><td>منهج واضح، مثالي للفصول غير المتجانسة</td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>✅ التوصية:</strong> دراسة التحول التدريجي إلى Interchange أو الاستفادة من هيكليته لتطوير الخطط الموحدة.</p>
+                </div>
+            </section>
+
+            <!-- المقترحات المصاحبة للدورة -->
+            <section class="container" style="margin: 2rem auto;" id="studentkit">
+                <h2><i class="fas fa-gift"></i> خامساً: المقترحات المصاحبة للدورة لزيادة كفاءة الطالب</h2>
+                <div class="grid-2cols">
+                    <div class="card"><h3>📃 مواد مطبوعة</h3><ul><li>الخطة الزمنية التفصيلية</li><li>دليل الطالب السريع (نصائح، رموز QR)</li><li>ملحق التقوية للضعفاء</li><li>ملحق الإثراء للمتقدمين</li><li>بطاقة متابعة الحضور والواجبات</li></ul></div>
+                    <div class="card"><h3>🎧 موارد رقمية</h3><ul><li>قائمة تشغيل يوتيوب لكل وحدة</li><li>تطبيقات موصى بها (Duolingo, Elsa Speak, Quizlet)</li><li>مجموعة Kahoot/Quizlet أسبوعية</li><li>ملفات بودكاست للمحادثة</li></ul></div>
+                    <div class="card"><h3>🏅 أنشطة وتقييم مستمر</h3><ul><li>مشاريع صغيرة أسبوعية (فيديو، كتابة، مقابلة)</li><li>نظام "صديق المراجعة"</li><li>اختبار تشخيصي قصير في الأسبوع الأول</li><li>بطاقة تقدم الطالب كل أسبوعين</li><li>استبيان منتصف الدورة</li></ul></div>
+                    <div class="card"><h3>🏆 حوافز</h3><ul><li>شهادة إنجاز مصغرة لكل وحدة</li><li>نظام نقاط المكافآت (خصومات، جوائز)</li><li>لوحة شرف أسبوعية</li></ul></div>
+                </div>
+                <div class="card"><p><strong>✨ أولويات التنفيذ:</strong> الخطة الزمنية ← ملحق التقوية ← بطاقة المتابعة ← روابط الفيديو ← الاختبار التشخيصي.</p></div>
+            </section>
+
+            <!-- الخاتمة -->
+            <section class="container" style="margin: 2rem auto;" id="conclusion">
+                <div class="card footer-note" style="background: var(--bg-card);">
+                    <h3><i class="fas fa-check-circle"></i> الخلاصة والتوصيات النهائية</h3>
+                    <p>معهد سكاي فوريو يعاني من غياب الإدارة الأكاديمية، عشوائية في التدريس، عدم تجانس، وانسحاب 15%. الحلول واقعية وتبدأ بمشرف أكاديمي جزئي، توحيد خطط، وتحسين تجربة الطالب عبر ملحقات الدورة. نوصي بتبني هذه الحلول خلال الفترة القادمة، ودراسة التحول إلى منهج Cambridge Interchange.</p>
+                    <p style="margin-top: 0.8rem; font-weight: bold;">معاً نحو معهد منظم يواكب أفضل المعايير العالمية</p>
+                    <hr style="margin: 1rem 0; border-color: var(--border-color);">
+                    <p><i class="fas fa-user-edit"></i> التقرير التحليلي – إعداد <strong>بلال الزهرات</strong> – جميع الحقوق محفوظة © 2026</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Three.js Background Script -->
+    <script type="module">
+        import * as THREE from 'three';
+        const canvas = document.getElementById('threeCanvasBackground');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030318);
+        scene.fog = new THREE.FogExp2(0x030318, 0.003);
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1, 8);
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(2, 5, 3);
+        scene.add(dirLight);
+        const backLight = new THREE.PointLight(0xffaa33, 0.4);
+        backLight.position.set(-1, 2, -3);
+        scene.add(backLight);
+        
+        const globeGeometry = new THREE.SphereGeometry(1.8, 64, 64);
+        const globeMaterial = new THREE.MeshPhongMaterial({ color: 0x1a4d8c, emissive: 0x0a2a4a, transparent: true, opacity: 0.4 });
+        const globe = new THREE.Mesh(globeGeometry, globeMaterial);
+        scene.add(globe);
+        const wireframeMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.3 });
+        const wireframeGlobe = new THREE.Mesh(globeGeometry, wireframeMat);
+        scene.add(wireframeGlobe);
+        const ringGeo = new THREE.TorusGeometry(2.0, 0.02, 64, 200);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0x2c7da0, emissive: 0x2c7da0, emissiveIntensity: 0.5 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        scene.add(ring);
+        
+        const satellites = [];
+        const satCount = 80;
+        const satGeometry = new THREE.SphereGeometry(0.03, 8, 8);
+        for (let i = 0; i < satCount; i++) {
+            const satMat = new THREE.MeshStandardMaterial({ color: 0x5fb0d0, emissive: 0x2c7da0, emissiveIntensity: 0.3 });
+            const sat = new THREE.Mesh(satGeometry, satMat);
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 2.1;
+            sat.position.x = r * Math.sin(phi) * Math.cos(theta);
+            sat.position.y = r * Math.sin(phi) * Math.sin(theta);
+            sat.position.z = r * Math.cos(phi);
+            scene.add(sat);
+            satellites.push({ mesh: sat, theta, phi, speed: 0.002 + Math.random() * 0.003 });
+        }
+        
+        const particleCount = 1200;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 20;
+            particlePositions[i*3+1] = (Math.random() - 0.5) * 12;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 15 - 5;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMatGlow = new THREE.PointsMaterial({ color: 0x4ade80, size: 0.04, transparent: true, opacity: 0.6 });
+        const particles = new THREE.Points(particleGeo, particleMatGlow);
+        scene.add(particles);
+        
+        function updateBackgroundTheme(isDark) {
+            if (isDark) {
+                scene.background.setHex(0x030318);
+                scene.fog.color.setHex(0x030318);
+                globeMaterial.color.setHex(0x1a4d8c);
+                wireframeMat.color.setHex(0x3b82f6);
+                ringMat.color.setHex(0x2c7da0);
+                particleMatGlow.color.setHex(0x4ade80);
+            } else {
+                scene.background.setHex(0x87CEEB);
+                scene.fog.color.setHex(0x87CEEB);
+                globeMaterial.color.setHex(0x3b82f6);
+                wireframeMat.color.setHex(0x1e3a8a);
+                ringMat.color.setHex(0xf97316);
+                particleMatGlow.color.setHex(0x22c55e);
+            }
+        }
+        
+        let time = 0;
+        function animateBackground() {
+            requestAnimationFrame(animateBackground);
+            time += 0.008;
+            globe.rotation.y = time * 0.1;
+            wireframeGlobe.rotation.y = time * 0.1;
+            ring.rotation.z = time * 0.2;
+            ring.rotation.x = Math.sin(time * 0.3) * 0.2;
+            satellites.forEach(sat => { sat.theta += sat.speed; const r = 2.1; sat.mesh.position.x = r * Math.sin(sat.phi) * Math.cos(sat.theta); sat.mesh.position.y = r * Math.sin(sat.phi) * Math.sin(sat.theta); sat.mesh.position.z = r * Math.cos(sat.phi); });
+            particles.rotation.y += 0.001;
+            particles.rotation.x += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animateBackground();
+        window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); });
+        window.updateThreeTheme = updateBackgroundTheme;
+    </script>
+
+    <script>
+        const toggleBtn = document.getElementById('darkModeToggle');
+        const themeSpan = document.getElementById('themeText');
+        const body = document.body;
+        const isDark = localStorage.getItem('theme') === 'dark';
+        if (isDark) { body.classList.add('dark'); themeSpan.innerText = 'نهاري'; if(window.updateThreeTheme) window.updateThreeTheme(true); } 
+        else { themeSpan.innerText = 'ليلي'; if(window.updateThreeTheme) window.updateThreeTheme(false); }
+        toggleBtn.addEventListener('click', () => {
+            body.classList.toggle('dark');
+            const darkNow = body.classList.contains('dark');
+            localStorage.setItem('theme', darkNow ? 'dark' : 'light');
+            themeSpan.innerText = darkNow ? 'نهاري' : 'ليلي';
+            if(window.updateThreeTheme) window.updateThreeTheme(darkNow);
+        });
+        
+        const exploreBtn = document.getElementById('exploreBtn');
+        const exploreMenu = document.getElementById('exploreMenu');
+        exploreBtn.onclick = (e) => { e.stopPropagation(); exploreMenu.style.display = exploreMenu.style.display === 'block' ? 'none' : 'block'; };
+        document.onclick = (e) => { if (!exploreMenu.contains(e.target) && e.target !== exploreBtn) exploreMenu.style.display = 'none'; };
+        document.querySelectorAll('.explore-menu a').forEach(a => a.onclick = () => exploreMenu.style.display = 'none');
+    </script>
+</body>
+</html>
